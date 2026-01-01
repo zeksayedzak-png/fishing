@@ -1,322 +1,378 @@
--- Global Inspector for Mobile
--- تشغيل: loadstring(game:HttpGet("https://pastebin.com/raw/yourlink"))()
+-- 💰 CURRENCY & ECONOMY SCANNER
+-- Mobile Version
+-- loadstring(game:HttpGet("YOUR_GITHUB_URL"))()
 
-local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+local plr = game.Players.LocalPlayer
+local rs = game:GetService("ReplicatedStorage")
+local ws = game:GetService("Workspace")
 
-local Window = Rayfield:CreateWindow({
-    Name = "🔍 _G Inspector - Mobile",
-    LoadingTitle = "جاري تحميل المفتش...",
-    LoadingSubtitle = "خاص بالفحص الأمني",
-    ConfigurationSaving = { Enabled = false }
-})
-
--- تبويب _G الرئيسي
-local GTab = Window:CreateTab("_G Inspector", nil)
-local ScanBtn = GTab:CreateSection("المسح")
-
--- زر مسح _G
-GTab:CreateButton({
-    Name = "🔍 مسح _G بالكامل",
-    Callback = function()
-        local ResultsTab = Window:CreateTab("📊 نتائج _G", nil)
+-- نظام المسح الشامل
+local CurrencyScanner = {
+    foundCurrencies = {},
+    foundRemotes = {},
+    foundData = {},
+    scanComplete = false,
+    
+    -- 1. البحث عن أنواع العملات
+    scanCurrencyTypes = function(self)
+        print("🔍 يبحث عن أنواع العملات...")
         
-        local count = 0
-        local tablesFound = 0
-        local functionsFound = 0
+        -- قائمة العملات المعروفة في Blox Fruits
+        local knownCurrencies = {
+            "Beli", "Fragments", "Candy", "ChristmasCandy", "HallowCandy",
+            "Money", "Cash", "Coins", "Tokens", "Gems", "Diamonds",
+            "Robux", "Premium", "Points", "XP", "Experience"
+        }
         
-        -- مسح كل المفاتيح في _G
-        for key, value in pairs(_G) do
-            count = count + 1
-            local valueType = typeof(value)
-            
-            if valueType == "table" then
-                tablesFound = tablesFound + 1
-                
-                -- إنشاء قسم للجدول
-                local tableSection = ResultsTab:CreateSection("📁 جدول: " .. key)
-                
-                -- محاولة عرض محتويات الجدول
-                local success, subKeys = pcall(function()
-                    local keys = {}
-                    for k, v in pairs(value) do
-                        table.insert(keys, tostring(k) .. " = " .. tostring(v))
-                    end
-                    return keys
-                end)
-                
-                if success and #subKeys > 0 then
-                    for i, item in ipairs(subKeys) do
-                        if i <= 20 then  -- عرض أول 20 عنصر فقط
-                            ResultsTab:CreateLabel("  ├─ " .. item)
-                        end
-                    end
-                    if #subKeys > 20 then
-                        ResultsTab:CreateLabel("  └─ ... و " .. (#subKeys-20) .. " أكثر")
-                    end
-                end
-                
-            elseif valueType == "function" then
-                functionsFound = functionsFound + 1
-                ResultsTab:CreateLabel("🔧 دالة: " .. key .. "()")
-                
-            elseif valueType == "string" then
-                if #tostring(value) < 50 then
-                    ResultsTab:CreateLabel("📝 نص: " .. key .. " = '" .. value .. "'")
-                else
-                    ResultsTab:CreateLabel("📝 نص: " .. key .. " = [طويل " .. #value .. " حرف]")
-                end
-                
-            elseif valueType == "number" then
-                ResultsTab:CreateLabel("🔢 رقم: " .. key .. " = " .. value)
-                
-            elseif valueType == "boolean" then
-                ResultsTab:CreateLabel("⚡ منطقي: " .. key .. " = " .. tostring(value))
-                
-            else
-                ResultsTab:CreateLabel("❓ " .. valueType .. ": " .. key)
-            end
-        end
-        
-        -- عرض الإحصاءات
-        local StatsSection = ResultsTab:CreateSection("📈 الإحصاءات")
-        ResultsTab:CreateLabel("🔑 إجمالي المفاتيح: " .. count)
-        ResultsTab:CreateLabel("📁 الجداول: " .. tablesFound)
-        ResultsTab:CreateLabel("🔧 الدوال: " .. functionsFound)
-        
-        -- زر التصدير
-        ResultsTab:CreateButton({
-            Name = "💾 تصدير النتائج",
-            Callback = function()
-                local export = "-- _G Dump - " .. os.date("%Y-%m-%d %H:%M:%S") .. "\n\n"
-                
-                for key, value in pairs(_G) do
-                    export = export .. key .. " = " .. tostring(value) .. " [" .. typeof(value) .. "]\n"
-                end
-                
-                setclipboard(export)
-                Rayfield:Notify({
-                    Title = "تم",
-                    Content = "نسخت النتائج للحافظة",
-                    Duration = 3
-                })
-            end
-        })
-    end
-})
-
--- تبويب البحث المتقدم
-local SearchTab = Window:CreateTab("بحث متقدم", nil)
-
-local searchTerm = ""
-SearchTab:CreateInput({
-    Name = "🔎 البحث في _G",
-    PlaceholderText = "أدخل كلمة للبحث",
-    RemoveTextAfterFocusLost = false,
-    Callback = function(Text)
-        searchTerm = Text:lower()
-    end
-})
-
-SearchTab:CreateButton({
-    Name = "🔍 بحث",
-    Callback = function()
-        if searchTerm == "" then return end
-        
-        local SearchResults = Window:CreateTab("نتائج البحث: " .. searchTerm, nil)
-        local found = 0
-        
-        for key, value in pairs(_G) do
-            if string.find(key:lower(), searchTerm) then
-                found = found + 1
-                SearchResults:CreateLabel("🎯 " .. key .. " = " .. tostring(value) .. " [" .. typeof(value) .. "]")
-                
-                -- إذا كان جدول، ابحث في محتوياته أيضاً
-                if typeof(value) == "table" then
-                    pcall(function()
-                        for k, v in pairs(value) do
-                            if string.find(tostring(k):lower(), searchTerm) or 
-                               string.find(tostring(v):lower(), searchTerm) then
-                                SearchResults:CreateLabel("  ├─ " .. tostring(k) .. " = " .. tostring(v))
+        -- البحث في leaderstats
+        for _, player in pairs(game.Players:GetPlayers()) do
+            local stats = player:FindFirstChild("leaderstats")
+            if stats then
+                for _, stat in pairs(stats:GetChildren()) do
+                    if stat:IsA("IntValue") or stat:IsA("NumberValue") then
+                        local name = stat.Name:lower()
+                        for _, currency in pairs(knownCurrencies) do
+                            if name:find(currency:lower()) then
+                                table.insert(self.foundCurrencies, {
+                                    type = "PlayerStat",
+                                    name = stat.Name,
+                                    player = player.Name,
+                                    value = stat.Value,
+                                    path = stat:GetFullName()
+                                })
                             end
                         end
-                    end)
+                    end
                 end
             end
         end
         
-        if found == 0 then
-            SearchResults:CreateLabel("❌ لا توجد نتائج")
+        -- البحث في DataStores
+        local dataStores = {
+            rs:FindFirstChild("Data"),
+            rs:FindFirstChild("PlayerData"),
+            rs:FindFirstChild("UserData"),
+            rs:FindFirstChild("SaveData")
+        }
+        
+        for _, dataStore in pairs(dataStores) do
+            if dataStore then
+                for _, data in pairs(dataStore:GetDescendants()) do
+                    if data:IsA("Folder") or data:IsA("ModuleScript") then
+                        local name = data.Name:lower()
+                        for _, currency in pairs(knownCurrencies) do
+                            if name:find(currency:lower()) then
+                                table.insert(self.foundCurrencies, {
+                                    type = "DataStore",
+                                    name = data.Name,
+                                    path = data:GetFullName()
+                                })
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end,
+    
+    -- 2. البحث عن الـ Remotes المالية
+    scanMoneyRemotes = function(self)
+        print("🔍 يبحث عن Remotes مالية...")
+        
+        -- كلمات البحث عن العمليات المالية
+        local moneyKeywords = {
+            "money", "cash", "beli", "fragments", "coins",
+            "currency", "add", "remove", "give", "take",
+            "purchase", "buy", "sell", "trade", "shop",
+            "reward", "claim", "collect", "earn", "gain"
+        }
+        
+        -- البحث في كل الـ Remotes
+        for _, obj in pairs(rs:GetDescendants()) do
+            if obj:IsA("RemoteEvent") or obj:IsA("RemoteFunction") then
+                local name = obj.Name:lower()
+                
+                for _, keyword in pairs(moneyKeywords) do
+                    if name:find(keyword) then
+                        table.insert(self.foundRemotes, {
+                            type = obj.ClassName,
+                            name = obj.Name,
+                            path = obj:GetFullName(),
+                            fullPath = obj:GetFullName()
+                        })
+                        break
+                    end
+                end
+            end
+        end
+    end,
+    
+    -- 3. البحث عن أنظمة المتاجر
+    scanShopSystems = function(self)
+        print("🔍 يبحث عن أنظمة المتاجر...")
+        
+        local shopKeywords = {
+            "shop", "store", "market", "vendor", "merchant",
+            "buy", "sell", "trade", "purchase", "commerce"
+        }
+        
+        -- البحث عن مجلدات المتاجر
+        for _, obj in pairs(rs:GetDescendants()) do
+            if obj:IsA("Folder") or obj:IsA("Model") then
+                local name = obj.Name:lower()
+                
+                for _, keyword in pairs(shopKeywords) do
+                    if name:find(keyword) then
+                        table.insert(self.foundData, {
+                            type = "ShopSystem",
+                            name = obj.Name,
+                            path = obj:GetFullName(),
+                            children = #obj:GetChildren()
+                        })
+                        break
+                    end
+                end
+            end
+        end
+    end,
+    
+    -- 4. البحث عن أنظمة المكافآت
+    scanRewardSystems = function(self)
+        print("🔍 يبحث عن أنظمة المكافآت...")
+        
+        local rewardKeywords = {
+            "reward", "prize", "gift", "present", "bonus",
+            "daily", "login", "quest", "mission", "task",
+            "achievement", "milestone", "reward", "loot"
+        }
+        
+        -- البحث في ReplicatedStorage
+        for _, obj in pairs(rs:GetDescendants()) do
+            local name = obj.Name:lower()
+            
+            for _, keyword in pairs(rewardKeywords) do
+                if name:find(keyword) then
+                    table.insert(self.foundData, {
+                        type = "RewardSystem",
+                        name = obj.Name,
+                        path = obj:GetFullName(),
+                        class = obj.ClassName
+                    })
+                    break
+                end
+            end
+        end
+    end,
+    
+    -- 5. البحث عن أنظمة الـ Gamepass
+    scanGamepassSystems = function(self)
+        print("🔍 يبحث عن أنظمة Gamepass...")
+        
+        local gamepassKeywords = {
+            "gamepass", "premium", "exclusive", "vip", "pro",
+            "unlock", "purchase", "buy", "paid", "premium"
+        }
+        
+        for _, obj in pairs(rs:GetDescendants()) do
+            local name = obj.Name:lower()
+            
+            for _, keyword in pairs(gamepassKeywords) do
+                if name:find(keyword) then
+                    table.insert(self.foundData, {
+                        type = "GamepassSystem",
+                        name = obj.Name,
+                        path = obj:GetFullName(),
+                        class = obj.ClassName
+                    })
+                    break
+                end
+            end
+        end
+    end,
+    
+    -- 6. تنفيذ المسح الكامل
+    executeFullScan = function(self)
+        print("🚀 بدء المسح الشامل للأنظمة المالية...")
+        
+        self.foundCurrencies = {}
+        self.foundRemotes = {}
+        self.foundData = {}
+        
+        self:scanCurrencyTypes()
+        task.wait(0.5)
+        
+        self:scanMoneyRemotes()
+        task.wait(0.5)
+        
+        self:scanShopSystems()
+        task.wait(0.5)
+        
+        self:scanRewardSystems()
+        task.wait(0.5)
+        
+        self:scanGamepassSystems()
+        
+        self.scanComplete = true
+        
+        return self:generateReport()
+    end,
+    
+    -- 7. إنشاء التقرير
+    generateReport = function(self)
+        local report = "💰 تقرير الأنظمة المالية:\n\n"
+        
+        report = report .. "🎯 العملات الموجودة (" .. #self.foundCurrencies .. "):\n"
+        for i, currency in ipairs(self.foundCurrencies) do
+            report = report .. i .. ". " .. currency.name .. " (" .. currency.type .. ")\n"
+            report = report .. "   ↳ " .. currency.path .. "\n"
+            if currency.value then
+                report = report .. "   ↳ القيمة: " .. currency.value .. "\n"
+            end
+            report = report .. "\n"
+        end
+        
+        report = report .. "\n🔌 Remotes مالية (" .. #self.foundRemotes .. "):\n"
+        for i, remote in ipairs(self.foundRemotes) do
+            report = report .. i .. ". " .. remote.name .. " (" .. remote.type .. ")\n"
+            report = report .. "   ↳ " .. remote.path .. "\n\n"
+        end
+        
+        report = report .. "\n🏪 أنظمة متاجر (" .. #self.foundData .. "):\n"
+        for i, system in ipairs(self.foundData) do
+            report = report .. i .. ". " .. system.name .. " (" .. system.type .. ")\n"
+            report = report .. "   ↳ " .. system.path .. "\n\n"
+        end
+        
+        report = report .. "\n📊 الإحصائيات:\n"
+        report = report .. "• العملات: " .. #self.foundCurrencies .. "\n"
+        report = report .. "• Remotes: " .. #self.foundRemotes .. "\n"
+        report = report .. "• الأنظمة: " .. #self.foundData .. "\n"
+        report = report .. "• المسح: " .. (self.scanComplete and "مكتمل ✅" or "غير مكتمل ❌")
+        
+        return report
+    end,
+    
+    -- 8. نسخ التقرير للحافظة
+    copyToClipboard = function(self)
+        if not self.scanComplete then
+            return false, "❌ المسح غير مكتمل"
+        end
+        
+        local report = self:generateReport()
+        
+        if setclipboard then
+            setclipboard(report)
+            return true, "✅ تم نسخ التقرير للحافظة!"
+        elseif writeclipboard then
+            writeclipboard(report)
+            return true, "✅ تم نسخ التقرير للحافظة!"
         else
-            SearchResults:CreateLabel("✅ وجدت: " .. found .. " نتيجة")
+            return false, "❌ النسخ للحافظة غير متاح"
         end
     end
-})
-
--- تبويب الأوامر التنفيذية
-local ExecTab = Window:CreateTab("أوامر تنفيذية", nil)
-
-local commandInput = ""
-ExecTab:CreateInput({
-    Name = "⚡ تنفيذ في _G",
-    PlaceholderText = "_G.Players = nil",
-    RemoveTextAfterFocusLost = false,
-    Callback = function(Text)
-        commandInput = Text
-    end
-})
-
-ExecTab:CreateButton({
-    Name = "▶️ تنفيذ",
-    Callback = function()
-        if commandInput == "" then return end
-        
-        local success, result = pcall(function()
-            return loadstring("return " .. commandInput)()
-        end)
-        
-        if not success then
-            -- جرب كبيان تنفيذي
-            success, result = pcall(function()
-                loadstring(commandInput)()
-                return "تم التنفيذ"
-            end)
-        end
-        
-        Rayfield:Notify({
-            Title = success and "✅ نجاح" or "❌ فشل",
-            Content = tostring(result),
-            Duration = 5
-        })
-    end
-})
-
--- أمثلة سريعة
-ExecTab:CreateSection("أمثلة:")
-ExecTab:CreateButton({
-    Name = "مسح _G بالكامل",
-    Callback = function()
-        for k, v in pairs(_G) do
-            if k ~= "_G" and k ~= "script" then
-                _G[k] = nil
-            end
-        end
-        Rayfield:Notify({
-            Title = "تم",
-            Content = "تم مسح _G",
-            Duration = 3
-        })
-    end
-})
-
-ExecTab:CreateButton({
-    Name = "إضافة متغير اختباري",
-    Callback = function()
-        _G.TEST_VAR = "Hello from Inspector!"
-        Rayfield:Notify({
-            Title = "تم",
-            Content = "تم إضافة _G.TEST_VAR",
-            Duration = 3
-        })
-    end
-})
-
--- تبويب المراقبة
-local MonitorTab = Window:CreateTab("مراقبة حية", nil)
-
-local monitoring = false
-local monitorData = {}
-
-MonitorTab:CreateButton({
-    Name = "👁️ بدء المراقبة",
-    Callback = function()
-        monitoring = true
-        monitorData = {}
-        
-        -- نسخ _G الحالي
-        for k, v in pairs(_G) do
-            monitorData[k] = {value = v, type = typeof(v)}
-        end
-        
-        Rayfield:Notify({
-            Title = "بدء المراقبة",
-            Content = "جاري تتبع التغييرات في _G",
-            Duration = 3
-        })
-        
-        -- تحديث دوري
-        while monitoring do
-            wait(2)
-            
-            local changes = 0
-            for k, v in pairs(_G) do
-                if not monitorData[k] then
-                    changes = changes + 1
-                    print("➕ إضافة جديدة:", k, "=", v)
-                elseif monitorData[k].value ~= v then
-                    changes = changes + 1
-                    print("✏️ تغيير:", k, "من", monitorData[k].value, "إلى", v)
-                end
-            end
-            
-            -- تحقق من الحذف
-            for k, v in pairs(monitorData) do
-                if _G[k] == nil then
-                    changes = changes + 1
-                    print("🗑️ حذف:", k)
-                end
-            end
-            
-            if changes > 0 then
-                Rayfield:Notify({
-                    Title = "تغييرات في _G",
-                    Content = changes .. " تغيير تم اكتشافه",
-                    Duration = 2
-                })
-            end
-            
-            -- تحديث البيانات
-            monitorData = {}
-            for k, v in pairs(_G) do
-                monitorData[k] = {value = v, type = typeof(v)}
-            end
-        end
-    end
-})
-
-MonitorTab:CreateButton({
-    Name = "⏹️ إيقاف المراقبة",
-    Callback = function()
-        monitoring = false
-        Rayfield:Notify({
-            Title = "توقيف",
-            Content = "تم إيقاف المراقبة",
-            Duration = 3
-        })
-    end
-})
-
--- تبويب النصائح الأمنية
-local TipsTab = Window:CreateTab("نصائح أمنية", nil)
-
-local tips = {
-    "🔒 _G يمكن لأي سكريبت تعديله",
-    "👁️ أي بيانات في _G مرئية للجميع", 
-    "💉 لا تضع بيانات حساسة في _G",
-    "🎯 ابحث عن: PlayerData, Money, Admin",
-    "⚠️ المتغيرات التي تبدأ بشرطة سفلية (_) تكون مخفية عادة",
-    "🔍 استخدم require() بدل _G للبيانات الآمنة",
-    "📊 عدد كبير من الجداول في _G يشير إلى نظام معقد",
-    "🎣 احذر من الدوال التي تمت إضافتها حديثاً"
 }
 
-for _, tip in ipairs(tips) do
-    TipsTab:CreateLabel(tip)
-end
+-- 📱 واجهة المسح
+local ui = Instance.new("ScreenGui")
+ui.Name = "CurrencyScannerUI"
+ui.ResetOnSpawn = false
 
-Rayfield:Notify({
-    Title = "_G Inspector جاهز",
-    Content = "استخدم زر المسح لرؤية كل شيء",
-    Duration = 5
-})
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0.45, 0, 0.4, 0)
+main.Position = UDim2.new(0.5, 0, 0.1, 0)
+main.BackgroundColor3 = Color3.fromRGB(30, 30, 50)
+main.Active = true
+main.Draggable = true
 
-print("✅ _G Inspector loaded successfully!")
+local title = Instance.new("TextLabel")
+title.Text = "💰 CURRENCY SCANNER"
+title.Size = UDim2.new(1, 0, 0.15, 0)
+title.BackgroundColor3 = Color3.fromRGB(0, 150, 200)
+
+local scanBtn = Instance.new("TextButton")
+scanBtn.Text = "🔍 بدء المسح الشامل"
+scanBtn.Size = UDim2.new(0.9, 0, 0.2, 0)
+scanBtn.Position = UDim2.new(0.05, 0, 0.2, 0)
+scanBtn.BackgroundColor3 = Color3.fromRGB(0, 200, 100)
+
+local copyBtn = Instance.new("TextButton")
+copyBtn.Text = "📋 نسخ التقرير"
+copyBtn.Size = UDim2.new(0.9, 0, 0.2, 0)
+copyBtn.Position = UDim2.new(0.05, 0, 0.45, 0)
+copyBtn.BackgroundColor3 = Color3.fromRGB(100, 100, 200)
+copyBtn.Visible = false
+
+local resultsBox = Instance.new("TextLabel")
+resultsBox.Text = "اضغط 'بدء المسح' لبدء البحث..."
+resultsBox.Size = UDim2.new(0.9, 0, 0.4, 0)
+resultsBox.Position = UDim2.new(0.05, 0, 0.7, 0)
+resultsBox.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+resultsBox.TextColor3 = Color3.new(1, 1, 1)
+resultsBox.TextWrapped = true
+resultsBox.TextXAlignment = Enum.TextXAlignment.Left
+resultsBox.TextYAlignment = Enum.TextYAlignment.Top
+resultsBox.ClipsDescendants = true
+
+-- شريط التمرير
+local scrollBar = Instance.new("Frame")
+scrollBar.Size = UDim2.new(0.05, 0, 0.4, 0)
+scrollBar.Position = UDim2.new(0.95, 0, 0.7, 0)
+scrollBar.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+
+-- أحداث الأزرار
+scanBtn.MouseButton1Click:Connect(function()
+    scanBtn.Text = "⏳ جاري المسح..."
+    resultsBox.Text = "🔍 يبحث عن العملات...\n🔌 يبحث عن Remotes...\n🏪 يبحث عن المتاجر..."
+    
+    task.spawn(function()
+        local report = CurrencyScanner:executeFullScan()
+        
+        scanBtn.Text = "✅ المسح مكتمل"
+        scanBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+        copyBtn.Visible = true
+        
+        -- عرض النتائج
+        local stats = "📊 الإحصائيات:\n"
+        stats = stats .. "• العملات: " .. #CurrencyScanner.foundCurrencies .. "\n"
+        stats = stats .. "• Remotes: " .. #CurrencyScanner.foundRemotes .. "\n"
+        stats = stats .. "• الأنظمة: " .. #CurrencyScanner.foundData .. "\n\n"
+        stats = stats .. "🔍 تفاصيل في الحافظة..."
+        
+        resultsBox.Text = stats
+        
+        -- طباعة في الكونسول
+        print("\n" .. string.rep("=", 50))
+        print("💰 تقرير المسح المالي:")
+        print(string.rep("=", 50))
+        print(report)
+    end)
+end)
+
+copyBtn.MouseButton1Click:Connect(function()
+    copyBtn.Text = "⏳ جاري النسخ..."
+    
+    local success, message = CurrencyScanner:copyToClipboard()
+    
+    copyBtn.Text = message
+    resultsBox.Text = resultsBox.Text .. "\n\n" .. message
+    
+    task.wait(2)
+    copyBtn.Text = "📋 نسخ التقرير"
+end)
+
+-- التجميع
+title.Parent = main
+scanBtn.Parent = main
+copyBtn.Parent = main
+resultsBox.Parent = main
+scrollBar.Parent = main
+main.Parent = ui
+ui.Parent = plr.PlayerGui
+
+print("💰 CURRENCY SCANNER - READY!")
+print("🔍 يبحث عن:")
+print("   • العملات (Beli, Candy, Fragments)")
+print("   • Remotes مالية")
+print("   • أنظمة المتاجر")
+print("   • أنظمة المكافآت")
+print("   • أنظمة Gamepass")
